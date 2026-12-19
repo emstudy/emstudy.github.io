@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>English Master V3.4.0-PWA · HTTPS 联网与题库校验页</title>
+  <style>
+    body{font-family:system-ui,-apple-system,sans-serif;max-width:860px;margin:24px auto;padding:0 16px;background:#0f172a;color:#e2e8f0;line-height:1.6}
+    h1{font-size:20px;margin-bottom:6px}
+    .sub{color:#94a3b8;font-size:13px;margin-bottom:16px}
+    .card{background:#1e293b;border:1px solid #334155;border-radius:12px;padding:16px;margin-bottom:14px}
+    button{background:#3b82f6;color:#fff;border:0;border-radius:8px;padding:10px 16px;font-size:14px;font-weight:600;cursor:pointer}
+    button:disabled{opacity:.5;cursor:not-allowed}
+    pre{background:#020617;padding:12px;border-radius:8px;overflow:auto;font-size:12px;white-space:pre-wrap;word-break:break-all}
+    .ok{color:#4ade80}.err{color:#f87171}.warn{color:#fbbf24}
+  </style>
+</head>
+<body>
+  <h1>English Master V3.4.0-PWA · HTTPS 独立联网诊断</h1>
+  <div class="sub">用于在真实 HTTPS 环境下独立验证主备题库 manifest、七大模块下载、SHA-256、分类数量与在线翻译/词典/发音接口连通性（不绕过限流，不伪造结果）。</div>
+
+  <div class="card">
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+      <button id="runBtn" onclick="runAll()">开始真实 HTTPS 检测</button>
+      <a href="./index.html" style="color:#93c5fd;font-size:13px">返回 English Master 主应用</a>
+    </div>
+    <p id="envInfo" class="sub" style="margin-top:10px"></p>
+  </div>
+
+  <div class="card">
+    <h2 style="font-size:16px;margin:0 0 8px">检测日志</h2>
+    <pre id="log">等待运行...</pre>
+  </div>
+
+  <script>
+    const BANK_SOURCES = [
+      { id: 'primary', name: '主源 (GitHub Pages)', url: 'https://dilzat609-cloud.github.io/english-master-bank/manifest.json' },
+      { id: 'fallback', name: '备源 (jsDelivr)', url: 'https://cdn.jsdelivr.net/gh/dilzat609-cloud/english-master-bank@published/manifest.json' }
+    ];
+
+    const API_PROBES = [
+      { name: 'MyMemory 翻译', url: 'https://api.mymemory.translated.net/get?q=community&langpair=en|zh-CN' },
+      { name: 'Google GTX 翻译', url: 'https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=zh-CN&dt=t&q=hello' },
+      { name: 'FreeDictionaryAPI', url: 'https://freedictionaryapi.com/api/v1/entries/en/hello?translations=true' },
+      { name: 'OpenDictionary', url: 'https://api.opendictionary.dev/api/v2/entries/en/hello' },
+      { name: 'DictionaryAPI.dev', url: 'https://api.dictionaryapi.dev/api/v2/entries/en/hello' },
+      { name: 'Datamuse', url: 'https://api.datamuse.com/words?ml=happy&max=3' },
+      { name: '有道发音 (HEAD/GET)', url: 'https://dict.youdao.com/dictvoice?audio=hello&type=2', mode: 'no-cors' }
+    ];
+
+    document.getElementById('envInfo').textContent =
+      '当前协议: ' + location.protocol + ' | Origin: ' + location.origin + ' | navigator.onLine: ' + navigator.onLine + ' | UA: ' + navigator.userAgent;
+
+    const logEl = document.getElementById('log');
+    function log(line) {
+      logEl.textContent += '\n' + line;
+    }
+
+    async function sha256Hex(buffer) {
+      const hash = await crypto.subtle.digest('SHA-256', buffer);
+      return Array.from(new Uint8Array(hash)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    async function fetchWithTimeout(url, opts = {}, ms = 12000) {
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), ms);
+      const t0 = performance.now();
+      try {
+        const res = await fetch(url, { ...opts, signal: ctrl.signal, cache: 'no-store' });
+        return { res, ms: Math.round(performance.now() - t0) };
+      } finally {
+        clearTimeout(t);
+      }
+    }
+
+    async function runAll() {
+      const btn = document.getElementById('runBtn');
+      btn.disabled = true;
+      logEl.textContent = '=== 开始检测 (' + new Date().toISOString() + ') ===';
+      try {
+        for (const src of BANK_SOURCES) {
+          log('\n[题库源] ' + src.name + ': ' + src.url);
+          try {
+            const { res, ms } = await fetchWithTimeout(src.url);
+            log('  HTTP ' + res.status + ' (' + ms + ' ms)');
+            if (!res.ok) continue;
+            const manifest = await res.json();
+            log('  version: ' + (manifest.version || manifest.bankVersion || '未知') + ' | totalCount: ' + (manifest.totalCount ?? manifest.total ?? '未知'));
+            const modules = manifest.modules || manifest.files || {};
+            const base = src.url.replace(/manifest\.json(\?.*)?$/, '');
+            const entries = Array.isArray(modules) ? modules.map(m => [m.name || m.key || m.path, m]) : Object.entries(modules);
+            log('  模块数: ' + entries.length);
+            for (const [key, meta] of entries) {
+              const rel = typeof meta === 'string' ? meta : (meta.path || meta.file || meta.url);
+              const modUrl = /^https?:\/\//.test(rel) ? rel : (base + rel.replace(/^\.\//, ''));
+              try {
+                const mr = await fetchWithTimeout(modUrl);
+                const buf = await mr.res.arrayBuffer();
+                const hash = await sha256Hex(buf);
+                const expected = meta && (meta.sha256 || meta.hash);
+                let countInfo = '';
+                try {
+                  const parsed = JSON.parse(new TextDecoder().decode(buf));
+                  countInfo = Array.isArray(parsed) ? ('items=' + parsed.length) : ('keys=' + Object.keys(parsed).length);
+                } catch (_) {}
+                const matchTxt = expected ? (hash === expected ? 'SHA256一致' : 'SHA256不匹配(期望 ' + expected + ')') : 'manifest无哈希';
+                log('    - ' + key + ': HTTP ' + mr.res.status + ' | ' + buf.byteLength + 'B | ' + countInfo + ' | ' + hash.slice(0, 16) + '... | ' + matchTxt);
+              } catch (me) {
+                log('    - ' + key + ': 失败 -> ' + (me.name || 'Error') + ': ' + me.message);
+              }
+            }
+          } catch (err) {
+            log('  失败: ' + (err.name || 'Error') + ': ' + err.message);
+          }
+        }
+
+        log('\n[外部接口探测]');
+        for (const api of API_PROBES) {
+          try {
+            const { res, ms } = await fetchWithTimeout(api.url, api.mode ? { mode: api.mode } : {});
+            log('  - ' + api.name + ': HTTP ' + res.status + ' (type=' + res.type + ', ' + ms + ' ms)');
+          } catch (err) {
+            log('  - ' + api.name + ': 失败 -> ' + (err.name || 'Error') + ': ' + err.message);
+          }
+        }
+      } finally {
+        log('\n=== 检测结束 ===');
+        btn.disabled = false;
+      }
+    }
+  </script>
+</body>
+</html>
