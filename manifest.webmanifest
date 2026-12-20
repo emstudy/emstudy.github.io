@@ -2,7 +2,7 @@
   "id": "./",
   "name": "English Master 英语提分中心",
   "short_name": "English Master",
-  "description": "English Master 英语学习与提分中心（V3.5.5 Cloud 正式版）",
+  "description": "English Master 英语学习与提分中心（V3.5.6 Cloud 正式版）",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
