@@ -1,4 +1,4 @@
-const BUILD_VERSION = 'v3.5.4';
+const BUILD_VERSION = 'v3.5.5';
 
 function computeScopeId(scopeUrl) {
   let path = '/';
@@ -55,7 +55,8 @@ self.addEventListener('install', (event) => {
 self.addEventListener('message', (event) => {
   if(event.data?.type==='EM_VERSION') event.ports[0]?.postMessage(BUILD_VERSION);
   if (event.data && event.data.type === 'SKIP_WAITING') {
-    event.waitUntil(self.skipWaiting());
+    // Keep 3.5.4's existing loading indicator visible before it reloads.
+    event.waitUntil((event.data.animated ? Promise.resolve() : new Promise(resolve=>setTimeout(resolve,1200))).then(()=>self.skipWaiting()));
   }
 });
 
