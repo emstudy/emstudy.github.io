@@ -1,4 +1,4 @@
-const BUILD_VERSION = 'v3.5.7';
+const BUILD_VERSION = 'v3.5.8';
 
 function computeScopeId(scopeUrl) {
   let path = '/';
