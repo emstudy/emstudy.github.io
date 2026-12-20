@@ -1,4 +1,4 @@
-const BUILD_VERSION = 'v3.5.3';
+const BUILD_VERSION = 'v3.5.4';
 
 function computeScopeId(scopeUrl) {
   let path = '/';
@@ -43,8 +43,11 @@ const ROOT_PATHNAME = new URL('./', SCOPE_URL).pathname;
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll(APP_SHELL_RELATIVE.map(path => new Request(new URL(path, SCOPE_URL), {cache: "reload"})));
+    caches.open(CACHE_NAME).then(async (cache) => {
+      await cache.addAll(APP_SHELL_RELATIVE.map(path => new Request(new URL(path, SCOPE_URL), {cache: "reload"})));
+      const page=await cache.match(new URL('./index.html',SCOPE_URL).href);
+      if(!page || !(await page.text()).includes('ENGLISH MASTER · '+BUILD_VERSION.slice(1)))throw Error('Incomplete release');
+      if(self.registration.active)await cache.put(new URL('./.release',SCOPE_URL).href,new Response(BUILD_VERSION));
     })
   );
 });
@@ -52,7 +55,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('message', (event) => {
   if(event.data?.type==='EM_VERSION') event.ports[0]?.postMessage(BUILD_VERSION);
   if (event.data && event.data.type === 'SKIP_WAITING') {
-    self.skipWaiting();
+    event.waitUntil(self.skipWaiting());
   }
 });
 
