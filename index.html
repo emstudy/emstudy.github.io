@@ -834,7 +834,6 @@ body.em-gate>header,body.em-gate>.wrap,body.em-gate>nav.bottom{visibility:hidden
  #home>.sectionHead:not(:first-child){margin:20px 0 0!important}
 }
 </style><style>
-#motion361{position:absolute;right:20px;top:max(18px,env(safe-area-inset-top));border:1px solid #ffffff45;border-radius:22px;background:#121e36bb;color:#edfbff;font-size:14px;padding:10px 16px;z-index:10}
 @media(min-width:1024px) and (min-aspect-ratio:6/5){
  html[data-theme=dark] #home .homeNativeTile{background:linear-gradient(115deg,color-mix(in srgb,var(--accent) 36%,#101827),color-mix(in srgb,var(--accent) 24%,#111929));border-color:#ffffff20;color:#fff}
  html[data-theme=dark] #home .homeNativeTile:first-child{background:linear-gradient(108deg,#254779,#3865a0)}
@@ -842,12 +841,12 @@ body.em-gate>header,body.em-gate>.wrap,body.em-gate>nav.bottom{visibility:hidden
  html[data-theme=dark] #home .homeNativeTools .e4Tool{background:linear-gradient(120deg,color-mix(in srgb,var(--accent) 15%,var(--tile)),var(--tile))}
 }
 </style><script>
-function motionReduced361(){return document.documentElement.dataset.fx361!=='on' && (document.documentElement.dataset.fx361==='off'||matchMedia('(prefers-reduced-motion: reduce)').matches)}
-try{document.documentElement.dataset.fx361=localStorage.getItem('fx361')||'auto'}catch{}
+function motionReduced361(){return false}
+document.documentElement.dataset.fx361='on';try{localStorage.removeItem('fx361')}catch{}
 </script></head>
 <body data-ambient="home" class="em-gate"><script>(function(){try{var m=localStorage.getItem("englishMasterThemeMode")||"auto";var d=m==="dark"||(m==="auto"&&window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.setAttribute("data-theme",d?"dark":"light");}catch(_){}})();window.addEventListener("error",function(e){var el=document.getElementById("iosLaunch");if(el)el.classList.add("launchDone");console.error("Startup/script error",e.message);});setTimeout(function(){var el=document.getElementById("iosLaunch");if(el)el.classList.add("launchDone");},5000);</script><button type="button" id="translateSelection" onclick="openSentenceTranslation()">翻译选中句子</button><div id="sentenceShade" onclick="closeSentenceTranslation()"></div><div id="sentencePopup" role="dialog" aria-modal="true"><button type="button" class="v33eModalClose" onclick="closeSentenceTranslation()">×</button><h3>选中内容翻译</h3><div id="sentenceOriginal"></div><div class="v33eDictSection"><div class="v33eDictLabel">中文翻译</div><div id="sentenceResult" aria-live="polite"></div><button id="emSentenceRetry" class="secondary" hidden type="button" onclick="translateSelectedOnline()">重新翻译</button></div><details class="v33eSecondaryFold"><summary>翻译来源与说明</summary><div id="sentenceMethod" class="muted"></div><div class="translationNotice">优先使用本地已审核译文，缺少时自动联网并保存到本机缓存。</div></details><div class="actions" style="margin-top:12px"><button type="button" class="secondary" onclick="closeSentenceTranslation()">关闭</button></div></div><div id="dictShade" class="dictShade" onclick="closeDict()"></div><div id="dictPopup" class="dictPopup" role="dialog" aria-modal="true"><button type="button" class="v33eModalClose" onclick="closeDict()">×</button><div class="v33bDictHeader"><h3 id="dictHead"></h3><div class="v33bAudioWrap"><button type="button" id="dictSpeakBtn" class="v33bAudioBtn" onclick="event.preventDefault();event.stopPropagation();V33B.playPronunciation(window.currentDictionaryWord,this)">🔊 美音</button></div></div><span id="dictAudioStatus" class="v33bAudioTag" role="status" aria-live="polite"></span><div id="dictMeta" class="dictMeta"></div><div id="dictMeaning" class="dictMeaning"></div><section id="c31Context" class="c31Context" hidden><div class="v33eDictLabel">所在原句</div><div id="c31ContextEn" class="c31ContextEn"></div><div class="v33eDictLabel c31ZhLabel">中文翻译</div><div id="c31ContextZh" role="status" aria-live="polite"></div><button type="button" class="secondary" id="c31ContextRetry" hidden>重试翻译</button></section><details id="c31WordExtras" class="v33eSecondaryFold" hidden><summary>固定搭配与词形</summary><div id="c31ExtrasContent"></div></details><div class="dictActionRow" style="margin-top:12px"><button type="button" class="primary" id="dictBookBtn" onclick="saveDictionaryWord()">加入记词本</button><button type="button" class="secondary" onclick="openPage('wordbook');closeDict()">打开记词本</button></div><details class="v33eSecondaryFold"><summary>更多选项与联网说明</summary><div style="display:flex;flex-direction:column;gap:8px"><button type="button" id="dictOnlineBtn" class="secondary onlineTranslateBtn" onclick="translateCurrentWordOnline()">重新尝试联网翻译</button><div class="translationNotice">联网优先查词并自动合并去重；网络不可用时自动切换至离线词库。</div><a id="dictExternal" target="_blank" rel="noopener" style="font-size:12px">可选：前往有道核对更多义项</a></div></details></div>
 <section id="intro" aria-label="English Master 欢迎页">
-  <button type="button" id="motion361">动效</button><canvas id="intro-canvas" aria-hidden="true"></canvas>
+<canvas id="intro-canvas" aria-hidden="true"></canvas>
   <h1 class="sr-only">English Master</h1>
   <div class="actions">
     <button id="enter" disabled aria-label="开始学习，进入 English Master">
@@ -6864,7 +6863,6 @@ function tick(now){
 
 function launch(){
   REDUCED = motionReduced361();
-  motionBtn.textContent=REDUCED?'开启动效':'关闭动效';
   halt = false; entered = false; ready = false;
   speed = 1; vt = 0; flow = 0; prev = performance.now(); lastDraw = -1e9;
 
@@ -6884,7 +6882,7 @@ function launch(){
 
 intro.addEventListener('pointerdown', function(e){
   if(entered) return;
-  if(btn.contains(e.target)||motionBtn.contains(e.target)) return;
+  if(btn.contains(e.target)) return;
   if(vt < T.end && speed===1){speed=5.5;prev=performance.now();vt=Math.max(vt,T.ready);setReady();}
 }, {passive:true});
 
@@ -6925,18 +6923,10 @@ function scheduleResize(delay){
 addEventListener('resize', function(){ if(!entered) scheduleResize(150); });
 addEventListener('orientationchange', function(){ if(!entered) scheduleResize(260); });
 
-var motionBtn=document.getElementById('motion361');
 function resume361(){
  if(entered||document.hidden||halt)return;
  cancelAnimationFrame(raf);prev=performance.now();lastDraw=-1e9;raf=requestAnimationFrame(tick);
 }
-motionBtn.onclick=function(){
- if(entered)return;
- var value=motionReduced361()?'on':'off';
- document.documentElement.dataset.fx361=value;
- try{localStorage.setItem('fx361',value)}catch{}
- SHORT=false;resize();launch();
-};
 document.addEventListener('visibilitychange',function(){
  if(document.hidden)cancelAnimationFrame(raf);else resume361()
 });
