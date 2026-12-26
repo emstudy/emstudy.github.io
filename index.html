@@ -891,7 +891,7 @@ function emDialog362(d){
 </section>
 <div id="wave" aria-hidden="true"></div>
 <header><div class="wrap" style="padding-bottom:0">
- <div class="topline"><div class="brand">ENGLISH MASTER · 3.6.3</div><button id="cloud35" aria-label="个人中心"></button></div>
+ <div class="topline"><div class="brand">ENGLISH MASTER · 3.6.3</div><button type="button" class="emCheckUpdateBtn" onclick="emCheckUpdate(this)" style="margin-left:auto;padding:7px 12px;border-radius:999px;border:1px solid var(--line,#ccc);background:var(--card,#fff);color:inherit;font-size:13px;font-weight:600;cursor:pointer">检查更新</button><button id="cloud35" aria-label="个人中心"></button></div>
  <div class="heroTitle">英语提分中心</div><div class="heroSub">把每天的努力，变成看得见的进步。</div>
  <div class="scorebox">
   <div class="scoreHead"><span class="examHeading">月考成绩趋势</span></div>
@@ -947,7 +947,7 @@ function emDialog362(d){
  <div id="report" class="page">
   <div class="pageHead"><button class="back" onclick="openPage('home')">← 返回</button><h2>成绩分析</h2></div>
 <div id="d1Dashboard"></div><div id="v31SpecialBox" hidden></div><details class="card"><summary>详细学习诊断</summary><div id="personalInsight"></div></details>
-  <div class="card"><div class="cardTitle">外观与显示模式</div><div class="v33eThemeRow"><span class="muted">支持跟随系统或手动切换（自动保存）</span><div class="v33eThemeBtns"><button type="button" class="v33eThemeBtn" data-theme-opt="auto" onclick="setThemeMode('auto')">跟随系统</button><button type="button" class="v33eThemeBtn" data-theme-opt="light" onclick="setThemeMode('light')">浅色</button><button type="button" class="v33eThemeBtn" data-theme-opt="dark" onclick="setThemeMode('dark')">深色</button></div></div></div><div class="actions"><button class="secondary" onclick="exportData()">导出学习数据</button><button class="secondary" onclick="copyBackupData()">复制备份文本</button><button class="secondary" onclick="document.getElementById('studyImport').click()">导入学习数据</button><button class="secondary" onclick="openPasteRestore()">粘贴恢复数据</button><input id="studyImport" aria-label="选择备份文件" type="file" accept=".json,application/json" hidden onchange="importStudyData(this)"><button class="secondary" onclick="resetAll()">清空本机数据</button></div><div id="remoteBankStatusCard" class="v33cBankCard"></div>
+  <div class="card"><div class="cardTitle">外观与显示模式</div><div class="v33eThemeRow"><span class="muted">支持跟随系统或手动切换（自动保存）</span><div class="v33eThemeBtns"><button type="button" class="v33eThemeBtn" data-theme-opt="auto" onclick="setThemeMode('auto')">跟随系统</button><button type="button" class="v33eThemeBtn" data-theme-opt="light" onclick="setThemeMode('light')">浅色</button><button type="button" class="v33eThemeBtn" data-theme-opt="dark" onclick="setThemeMode('dark')">深色</button></div></div></div><div class="actions"><button class="secondary" onclick="exportData()">导出学习数据</button><button class="secondary" onclick="copyBackupData()">复制备份文本</button><button class="secondary" onclick="document.getElementById('studyImport').click()">导入学习数据</button><button class="secondary" onclick="openPasteRestore()">粘贴恢复数据</button><input id="studyImport" aria-label="选择备份文件" type="file" accept=".json,application/json" hidden onchange="importStudyData(this)"><button class="secondary" onclick="resetAll()">清空本机数据</button></div><div class="card"><div class="cardTitle">版本更新</div><div class="muted" style="margin:6px 0 10px">当前版本 V3.6.3。有新版时点这里立即更新，不用等自动推送。</div><button type="button" class="secondary emCheckUpdateBtn" onclick="emCheckUpdate(this)">检查更新</button></div><div id="remoteBankStatusCard" class="v33cBankCard"></div>
  </div>
 </main></div>
 <script>
@@ -7264,6 +7264,38 @@ launch();
     renderBanner();
   });
 
+
+  let checkingUpdate=false;
+  function cmpVer(a,b){const x=a.replace(/^v/,'').split('.').map(Number),y=b.replace(/^v/,'').split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)-(y[i]||0)}return 0}
+  window.emCheckUpdate=async function(btn){
+    if(checkingUpdate||busy||refreshing)return;checkingUpdate=true;
+    const btns=[...document.querySelectorAll('.emCheckUpdateBtn')];
+    btns.forEach(b=>{b.disabled=true;b.dataset.label=b.textContent;b.textContent='检查中…'});
+    const done=t=>{if(typeof showToast==='function')showToast(t)};
+    try{
+      if(!navigator.onLine)throw Error('offline');
+      let reg=null;
+      if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='127.0.0.1'||location.hostname==='localhost')){
+        reg=await navigator.serviceWorker.getRegistration()||await navigator.serviceWorker.register('./sw.js',{scope:'./'});
+        await reg.update();
+        for(let i=0;i<40&&!reg.waiting&&reg.installing;i++)await new Promise(r=>setTimeout(r,200));
+        if(reg.waiting){offer(reg.waiting);applyApprovedUpdate();return}
+      }
+      const res=await fetch('./index.html?emcheck='+Date.now(),{cache:'no-store'});
+      if(!res.ok)throw Error('http '+res.status);
+      const m=(await res.text()).match(/ENGLISH MASTER · ([0-9]+\.[0-9]+\.[0-9]+)/);
+      if(m&&cmpVer(m[1],current)>0){
+        const check=safeSaveBeforeUpdate();if(!check.ok){done(check.reason);return}
+        done('发现新版 V'+m[1]+'，正在更新…');
+        try{sessionStorage.setItem(pending,current)}catch(_){}
+        if(window.caches){const keys=await caches.keys();await Promise.all(keys.filter(k=>k.startsWith('em-pwa-shell-')).map(k=>caches.delete(k)))}
+        if(reg)await reg.unregister().catch(()=>{});
+        location.reload();return;
+      }
+      done('已是最新版 '+current.toUpperCase());
+    }catch(_){done('检查更新失败，请联网后重试')}
+    finally{checkingUpdate=false;btns.forEach(b=>{b.disabled=false;b.textContent=b.dataset.label||'检查更新'})}
+  };
   window.EMPwa = {
     isStandalone: isStandalone,
     _testHook: {

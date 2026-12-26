@@ -17,7 +17,7 @@ function computeScopeId(scopeUrl) {
 const SCOPE_URL = (self.registration && self.registration.scope) || self.location.href.replace(/[^/]*$/, '');
 const SCOPE_ID = computeScopeId(SCOPE_URL);
 const CACHE_PREFIX = 'em-pwa-shell-' + SCOPE_ID + '-';
-const CACHE_NAME = CACHE_PREFIX + BUILD_VERSION + 'b';
+const CACHE_NAME = CACHE_PREFIX + BUILD_VERSION + 'c';
 
 const APP_SHELL_RELATIVE = [
   './',
@@ -88,6 +88,7 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) {
     return;
   }
+  if (url.searchParams.has('emcheck')) return;
   if (!APP_SHELL_PATHNAMES.has(url.pathname)) {
     return;
   }
