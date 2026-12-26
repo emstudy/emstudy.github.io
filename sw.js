@@ -1,4 +1,4 @@
-const BUILD_VERSION = 'v3.6.1';
+const BUILD_VERSION = 'v3.6.2';
 
 function computeScopeId(scopeUrl) {
   let path = '/';
@@ -17,7 +17,7 @@ function computeScopeId(scopeUrl) {
 const SCOPE_URL = (self.registration && self.registration.scope) || self.location.href.replace(/[^/]*$/, '');
 const SCOPE_ID = computeScopeId(SCOPE_URL);
 const CACHE_PREFIX = 'em-pwa-shell-' + SCOPE_ID + '-';
-const CACHE_NAME = CACHE_PREFIX + BUILD_VERSION + 'b'; // 3.6.1b: removed motion toggle, same displayed version
+const CACHE_NAME = CACHE_PREFIX + BUILD_VERSION ;
 
 const APP_SHELL_RELATIVE = [
   './',
